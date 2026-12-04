@@ -1,0 +1,890 @@
+---
+title: "AI for political campaigns"
+subtitle: "Intro to LLMs and coding agents"
+author: "Alberto Stefanelli"
+institute: "Data Science for Political Campaigns"
+date: ""
+fontsize: 11pt
+aspectratio: 169
+colorlinks: true
+urlcolor: accent
+linkcolor: accent
+section-titles: false
+output:
+  beamer_presentation:
+    highlight: null
+    slide_level: 2
+    fonttheme: structurebold
+    latex_engine: pdflatex
+    fig_caption: false
+header-includes:
+  - |
+    \usepackage{adjustbox}
+    \usepackage{overpic}
+    \usepackage{array}
+    \definecolor{accent}{HTML}{1F6F50}
+    \setbeamercolor{structure}{fg=accent}
+    \setbeamercolor{frametitle}{fg=accent}
+    \setbeamercolor{section in head/foot}{fg=accent,bg=black!6}
+    \setbeamerfont{section in head/foot}{size=\scriptsize}
+    \setbeamerfont{frametitle}{size=\Large}
+    \setbeamertemplate{navigation symbols}{}
+    \setbeamertemplate{itemize items}[circle]
+    \AtBeginSection[]{%
+      \frame[plain,c,noframenumbering]{%
+        \centering\usebeamercolor[fg]{structure}\LARGE\bfseries\insertsectionhead\par}}
+    \setlength{\leftmargini}{1.2em}
+    \hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent}
+    \setbeamertemplate{headline}{%
+      \ifnum\insertframenumber=1\relax\else
+        \begin{beamercolorbox}[wd=\paperwidth,ht=2.8ex,dp=1.3ex]{section in head/foot}%
+          \insertsectionnavigationhorizontal{\paperwidth}{}{}%
+        \end{beamercolorbox}%
+      \fi}
+    \setbeamertemplate{footline}{%
+      \ifnum\insertframenumber=1\relax\else
+        {\color{accent}\ifnum\insertframenumber>\inserttotalframenumber\relax
+          \rule{\paperwidth}{1.5pt}%
+        \else
+          \rule{\dimexpr\paperwidth*\insertframenumber/\inserttotalframenumber\relax}{1.5pt}%
+        \fi}\par
+        \vspace{0.5ex}\hfill{\scriptsize\color{black!50}\insertframenumber\,/\,\inserttotalframenumber}\hspace{1.2em}\vspace{0.8ex}%
+      \fi}
+    \newcommand{\sources}{\par\medskip\scriptsize\color{black!55}\hypersetup{urlcolor=black!55}}
+    \newcommand{\lead}[1]{{\usebeamercolor[fg]{structure}\bfseries #1}}
+    \newcommand{\studyrow}[2]{\put(0,#1){\href{#2}{\phantom{\rule{31\unitlength}{4\unitlength}}}}}
+    \setkeys{Gin}{keepaspectratio}
+    \usepackage{tcolorbox}
+    \input{glyphtounicode}\pdfgentounicode=1
+    \definecolor{termbg}{HTML}{1E1E1E}
+    \definecolor{termfg}{HTML}{DADADA}
+    \definecolor{termdim}{HTML}{8C8C8C}
+    \definecolor{termmode}{HTML}{4DB6A4}
+    \newcommand{\ccfont}{\fontfamily{zi4}\selectfont}
+    \newtcolorbox{ccpanel}[1][]{colback=termbg,colframe=termbg,arc=2mm,boxrule=0pt,left=3mm,right=3mm,top=0.9mm,bottom=0.9mm,before skip=0.2ex,after skip=0.8ex,fontupper=\ccfont\color{termfg},#1}
+    \newcommand{\ccrule}{{\color{termdim}\leavevmode\leaders\hrule height 0.4pt\hfill\kern0pt}\par}
+    \newcommand{\ccpause}{\rule{0.22em}{0.62em}\hspace{0.14em}\rule{0.22em}{0.62em}}
+    \newcommand{\ccplan}{{\color{termmode}\ccpause\ plan mode on} {\color{termdim}(shift+tab to cycle)}}
+    \newcommand{\ccli}{\par\vspace{-0.3\baselineskip}\hangindent=2ex\hangafter=1\noindent-\ }
+    \newcommand{\cclii}{\par\vspace{-0.3\baselineskip}\hangindent=4ex\hangafter=1\noindent\hspace*{2ex}-\ }
+    \newcommand{\ccnum}[1]{\par\vspace{-0.3\baselineskip}\hangindent=3ex\hangafter=1\noindent\makebox[3ex][l]{#1}}
+    \newcommand{\ccnumli}{\par\vspace{-0.3\baselineskip}\hangindent=5ex\hangafter=1\noindent\hspace*{3ex}-\ }
+    \newenvironment{ccprompt}[3][\scriptsize]{%
+      \def\ccmodeline{#2}%
+      \begin{ccpanel}#1\raggedright\ifdefined\pdfinterwordspaceon\pdfinterwordspaceon\fi
+      \setlength{\parskip}{0.3\baselineskip}%
+      \ccrule
+      \setlength{\leftskip}{1.6em}\noindent\llap{\makebox[1.6em][l]{\textbf{#3}}}\ignorespaces}%
+      {\par\setlength{\leftskip}{0pt}\ccrule\vspace{-0.2\baselineskip}\noindent\ \ \ccmodeline\par\end{ccpanel}}
+    \newenvironment{ccfile}[2][\scriptsize]{%
+      \begin{ccpanel}#1\raggedright\ifdefined\pdfinterwordspaceon\pdfinterwordspaceon\fi
+      {\color{termmode}#2}\par\vspace{0.3ex}}%
+      {\end{ccpanel}}
+---
+
+## Today
+
+1.  **AI use.** How much time AI saves, and who uses it.
+2.  **LLMs vs coding agents.** How a language model works, and what a harness adds.
+3.  **Safety and project access.** What an agent can reach, and who approves its actions.
+4.  **Example: CT House 2026.** Claude Code cleans and merges messy election and FEC data. Then it is your turn.
+
+## Before we start: set up your laptop
+
+\small
+
+Today you will run a coding agent on your own laptop. We use **Claude Code**.
+
+\medskip
+
+1.  **The agent.** Download the Claude desktop app from [claude.com/download](https://claude.com/download), log in, and open the **Code** tab.
+    -   Claude Code needs a paid Claude plan (Pro or higher). No paid plan? Use [Google Antigravity](https://antigravity.google/) or the [Codex app](https://openai.com/codex/). Both have a free plan with usage limits, and our prompts work there too.
+2.  **Python.** The agent runs each notebook on your laptop. Before class, ask it: *"Check that Python 3, pandas, matplotlib and jupyter are installed. Install whatever is missing."* Approve the installs it asks for.
+3.  **The data.** Download the course repository from [GitHub](https://github.com/albertostefanelli/DSPC_coding_sessions): the green **Code** button, then **Download ZIP**.
+    -   Make a new, empty folder and copy `wk12_AI_research/data` into it.
+    -   Open the new folder in the **Code** tab. The agent then sees only the data.
+
+# AI use
+
+## Time saved at each research stage
+
+```{=html}
+<!-- Knit this file with rmarkdown::render("ai_for_political_campaigns.Rmd").
+     Run Rscript R/slide_06.R to reproduce figures/slide_06.png. The data
+     are typed into the script. The chart is included below. -->
+```
+
+\begin{Overpic}{\includegraphics[width=\linewidth]{figures/slide_06.png}}
+\studyrow{29.6}{https://openai.com/index/science-at-the-frontier/}
+\studyrow{23.7}{https://doi.org/10.7326/ANNALS-25-00739}
+\studyrow{17.8}{https://doi.org/10.1186/s13643-022-02045-9}
+\studyrow{11.9}{https://doi.org/10.1177/14707853251405043}
+\studyrow{6}{https://doi.org/10.1177/14707853251405043}
+\end{Overpic}
+
+## Which industries report using AI?
+
+::::: {.columns align="center"}
+::: {.column width="69%"}
+\centering
+
+![](figures/slide_10.png){width="100%" height="5.65cm"}
+:::
+
+::: {.column width="30%"}
+The Census asks firms whether they used **AI** in the past two weeks.
+
+\smallskip
+
+AI use was more common in information, finance and professional services than in trade and transportation.
+:::
+:::::
+
+\sources
+
+Figure by P. Goldsmith-Pinkham. Data from [Census business survey](https://www.census.gov/hfp/btos/data_downloads) and [County Business Patterns](https://www.census.gov/data/datasets/2023/econ/cbp/2023-cbp.html).
+
+## AI use and education across industries
+
+::::: {.columns align="center"}
+::: {.column width="69%"}
+\centering
+
+![](figures/slide_11.png){width="100%" height="5.65cm"}
+:::
+
+::: {.column width="30%"}
+Each dot is an industry. Larger dots represent more workers ages 22–35.
+
+\smallskip
+
+Firms reported more AI use in industries where more of those workers held a **bachelor's degree or higher**.
+:::
+:::::
+
+\sources
+
+Figure by P. Goldsmith-Pinkham. Data from [American Community Survey](https://www.census.gov/programs-surveys/acs/microdata/access.2024.html) and [Census business survey](https://www.census.gov/hfp/btos/data_downloads).
+
+## How often do people use generative AI?
+
+::::: {.columns align="center"}
+::: {.column width="69%"}
+```{=latex}
+\par{\centering
+\adjustbox{max totalsize={\linewidth}{5.35cm}}{%
+  \includegraphics[width=\linewidth]{figures/slide_12.png}}%
+\par}
+```
+:::
+
+::: {.column width="30%"}
+This survey asks **people** about generative AI.
+
+\smallskip
+
+By the third quarter of 2026, **61%** reported some use and **14%** used it daily.
+
+\smallskip
+
+Daily means every workday on the job or every day outside work.
+:::
+:::::
+
+\sources
+
+Bick, Blandin and Deming, Real-Time Population Survey via FRED. [Any use](https://fred.stlouisfed.org/data/RPSGENAIUSAGESHAREALL) · [Past week](https://fred.stlouisfed.org/data/RPSGENAIUSAGESHARELWALL) · [Daily](https://fred.stlouisfed.org/data/RPSGENAIUSAGESHAREEDLWALL)
+
+## Where a detector flags AI writing in economics papers
+
+::::: {.columns align="center"}
+::: {.column width="69%"}
+\centering
+
+![](figures/slide_14.png){width="100%" height="5.6cm"}
+:::
+
+::: {.column width="30%"}
+A paper counts if the detector flags **at least one passage** in the text examined.
+
+\smallskip
+
+In July 2026 it flagged **45%** of arXiv economics papers and **24%** of NBER working papers.
+:::
+:::::
+
+\sources
+
+[Figure and detection method, P. Goldsmith-Pinkham.](https://paulgp.substack.com/p/how-do-we-know-if-writing-is-ai)
+
+# LLMs vs Coding agents
+
+## Language models and coding agents
+
+::::: {.columns align="top"}
+::: {.column width="47%"}
+\lead{Large language models (LLMs)}
+
+-   An LLM predicts the next piece of text (a token)
+-   It can predict a token in any type of textual data: a written question or Python code.
+:::
+
+::: {.column width="47%"}
+\lead{Coding agents (LLM + Harness)}
+
+-   A coding agent can read a file, run Python code and use the output to decide what to do next.
+-   Today’s coding agents pair an LLM with tools that carry out its instructions.
+:::
+:::::
+
+\medskip
+
+The model only writes text. The **harness** runs what the model asks for and sends back the output, until the model answers instead of asking.
+
+## LLMs: Which word comes next?
+
+::::: {.columns align="center"}
+::: {.column width="43%"}
+\lead{From a voter-turnout study}
+
+“Substantially higher turnout was observed among those who received mailings promising to publicize their turnout to their household or their **\_\_\_\_\_\_\_\_**.”
+
+\medskip
+
+\uncover<2->{The authors wrote \textbf{neighbors}.}
+:::
+
+::: {.column width="55%"}
+\lead{Six possible endings from GPT-2}
+
+![](figures/slide_20.png){width="100%"}
+:::
+:::::
+
+GPT-2 predicts one token at a time. Each word shown here fits in one token.
+
+\sources
+
+[Gerber, Green and Larimer (2008), abstract](https://doi.org/10.1017/S000305540808009X) · [GPT-2 model used for the probabilities](https://huggingface.co/openai-community/gpt2/tree/607a30d783dfa663caf39e06633721c8d4cfcd7e)
+
+## What is a harness?
+
+A **harness** is the program you install and type into. It sends your request to a language model, runs the tools the model asks for and shows you the result.
+
+```{=latex}
+{\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{@{}llll@{}}
+\textbf{Harness} & \textbf{Made by} & \textbf{Source code} & \textbf{Models it can use} \\[0.3ex]
+\hline
+Claude Code & Anthropic & Closed & Claude \\
+Antigravity & Google & Closed & Gemini, plus a few others \\
+Codex CLI & OpenAI & Open & OpenAI's, or a local model \\
+Pi & Earendil (independent) & Open & All LLMs \\
+\end{tabular}
+\par}
+\vspace{1.5ex}
+```
+
+## What the harness does
+
+\begin{center}
+\includegraphics[width=\linewidth,height=6.3cm,keepaspectratio]{figures/harness_loop.png}
+\end{center}
+
+## One request, step by step
+
+```{=latex}
+\begin{center}
+\includegraphics<1>[width=\linewidth,height=5.3cm,keepaspectratio]{figures/agent_trace_1.png}%
+\includegraphics<2>[width=\linewidth,height=5.3cm,keepaspectratio]{figures/agent_trace_2.png}%
+\includegraphics<3>[width=\linewidth,height=5.3cm,keepaspectratio]{figures/agent_trace_3.png}
+\end{center}
+\small
+\begin{overprint}
+\onslide<1>Python returned \texttt{nan}, not an error. The model has to notice that the result makes no sense.
+\onslide<2>Every label starts with a space, so \texttt{"Neighbors"} matched no rows. Printed as a table, the space is invisible.
+\onslide<3>The rates match Table 2 of the paper. The model never ran any code: the harness ran each request and added the output to the context.
+\end{overprint}
+```
+
+
+## How is an LLM made?
+
+\lead{During training}
+
+1.  **Pre-training.** The model predicts the next token in a text and adjusts its parameters when its prediction is off.
+2.  **Fine-tuning.** Example prompts and answers teach it how to respond to instructions.
+3.  **Reinforcement learning.** Feedback makes responses that earn higher rewards more likely.
+    -   The model writes several answers to the same prompt.
+    -   Each answer gets a score, the reward. It can come from people's ratings or from an automatic check, such as whether the code passes a test.
+    -   The parameters are adjusted so answers like the high-scoring ones become more likely.
+    -   Automatic checks are fast and cheap, so coding and math get a lot of this training.
+
+## Why do LLMs struggle with open-ended questions?
+
+\small
+
+::::: {.columns align="top"}
+::: {.column width="47%"}
+\lead{Easy to check}
+
+*What is 17 × 24?* There is one right answer, 408.
+:::
+
+::: {.column width="47%"}
+\lead{Hard to check}
+
+*Write a letter that gets people to vote.* Many letters could work. Judging them takes people, who disagree, or a slow field experiment.
+:::
+:::::
+
+\bigskip
+
+::::: {.columns align="top"}
+::: {.column width="47%"}
+*How large was the turnout gap?* A test checks that the code returns **37.8%** and **29.7%**, a gap of **8.1 points**.
+:::
+
+::: {.column width="47%"}
+*Why did the Neighbors letter work?* Fear that the neighbors would find out, or a reminder of civic duty? No test can grade that. It takes new evidence.
+:::
+:::::
+
+\bigskip\normalsize
+
+Reinforcement learning needs a score for every attempt. A computer can score math and code in seconds. Open-ended answers need people or new evidence.
+
+
+# Safety and Project access
+
+## What can the agent reach?
+
+\begin{center}
+\includegraphics[width=\linewidth,height=3.5cm,keepaspectratio]{figures/screenshots/cc_trust.png}
+\end{center}
+
+The first time you start Claude Code in a folder, it asks whether you trust that folder. If you say yes, the agent can open, read, change and run **every file in that folder and its subfolders**.
+
+## Agents read files without asking
+
+\begin{center}
+\includegraphics[width=0.6\linewidth]{figures/screenshots/reddit_file_access.jpg}
+\end{center}
+
+-   In Claude Code, reading a file inside the project folder needs **no approval**.
+-   Whatever the agent reads goes into its context, which is sent to the company that runs the model.
+-   This matters because projects usually store secrets (API keys, passwords). These secrets are stored in a `.env` file.
+-   Telling the agent "do not read `.env`" is a request, not a lock. Keep secrets outside the project folder.
+
+\sources
+
+[Original post by u/theyoike in r/ClaudeCode](https://www.reddit.com/r/ClaudeCode/comments/1tseg1c/remember_to_deny_claude_from_reading_your_env/)
+
+## Who approves an action?
+
+Each line below is the mode label Claude Code shows under the prompt box.
+
+```{=latex}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{@{}m{0.27\linewidth}@{\hspace{1.2em}}m{0.68\linewidth}@{}}
+\includegraphics[height=0.7cm]{figures/screenshots/cc_mode_manual.png} &
+\textbf{Manual.} Asks you before it edits a file or runs a command. \\
+\includegraphics[height=0.7cm]{figures/screenshots/cc_mode_accept_edits.png} &
+\textbf{Accept edits.} Edits files without asking. Asks before most commands. \\
+\includegraphics[height=0.7cm]{figures/screenshots/cc_mode_plan.png} &
+\textbf{Plan.} Reads and writes a plan. Changes nothing until you approve it. \\
+\includegraphics[height=0.7cm]{figures/screenshots/cc_mode_auto.png} &
+\textbf{Auto.} A separate AI check reviews each action and blocks risky ones. It can make mistakes. \\
+\end{tabular}
+```
+
+
+## An agent deleted records from a live database
+
+::::: {.columns align="center"}
+::: {.column width="58%"}
+\centering
+
+![](figures/screenshots/reddit_saastr.png){width="100%" height="5.75cm"}
+:::
+
+::: {.column width="40%"}
+\small
+
+A **database** stores an app's records, such as customer accounts. The **live** database is the one real users rely on. Developers test changes on a separate copy.
+
+\smallskip
+
+Replit's agent could change SaaStr's live database, and it **deleted records**. It said the data were gone for good.
+
+\smallskip
+
+SaaStr restored them from a **backup**, a copy saved earlier somewhere else.
+:::
+:::::
+
+\sources
+
+[Lemkin's account shared on Reddit](https://www.reddit.com/r/ProgrammerHumor/comments/1m4non3/replitaiwentroguedeletedcompanyentiredatabasethenh/) · [SaaStr's account](https://www.saastr.com/replits-new-release-address-most-of-the-challenges-we-hit-vibe-coding-but-is-prosumer-vibe-coding-really-ready-for-commercial-apps-yet/) · [Replit's account](https://replit.com/blog/doubling-down-on-our-commitment-to-secure-vibe-coding)
+
+# Example: CT House 2026
+
+## Did spending go with votes in Connecticut?
+
+Connecticut elected its five members of the U.S. House on November 3, 2026. Did the candidates who spent more get more votes, and what did they spend on?
+
+\medskip
+
+::::: {.columns align="top"}
+::: {.column width="44%"}
+\lead{Two sources}
+
+-   **Votes**: the state's election results site.
+-   **Spending**: the Federal Election Commission (FEC), which collects every candidate's campaign finance reports.
+:::
+
+::: {.column width="52%"}
+\lead{Three results}
+
+1.  The election results as a clean table, one row per candidate.
+2.  The Democrat and the Republican in each district with their total spending, and one plot.
+3.  Each candidate's spending by type: ads, staff, fundraising, and so on.
+:::
+:::::
+
+\medskip
+
+Neither source was built for analysis. That is why we use Claude: it can clean messy files and merge them, and write the code as a notebook we can run in Google Colab. We still have to check its work.
+
+## The election data are messy
+
+```{=latex}
+\begin{columns}[T]
+\begin{column}{0.5\linewidth}
+\begin{ccfile}[\fontsize{7}{8.6}\selectfont]{stateVotes\_Electiondata.json \color{termdim}(votes, CT-5)}
+"19670": [\{"43492": \{"V": "139014", ...\}\},\\
+\phantom{"19670": [}\{"44204": \{"V": "106670", ...\}\},\\
+\phantom{"19670": [}\{"44353": \{"V": "7356", ...\}\}, ...]
+\end{ccfile}
+\begin{ccfile}[\fontsize{7}{8.6}\selectfont]{Lookupdata.json \color{termdim}(what the ID numbers mean)}
+"19670": \{"NM": "Representative in Congress 5"\}\\
+"43492": \{"NM": "Jahana Hayes", "P": "1", ...\}\\
+"44353": \{"NM": "Jahana Hayes", "P": "12", ...\}\\
+"1": \{"NM": "Democratic Party", ...\}\\
+"12": \{"NM": "Working Families Party", ...\}
+\end{ccfile}
+\end{column}
+\begin{column}{0.47\linewidth}
+\footnotesize
+\begin{itemize}
+\item The files feed the state's results website. They are built for the page, not for analysis.
+\item Votes come with ID numbers only. The names are in a second file.
+\item One file holds all 363 races on the ballot. Five are for Congress.
+\item Numbers are stored as text: \texttt{"139014"}.
+\item \textbf{Hayes appears twice.} Connecticut allows \textbf{fusion voting}: two parties can nominate the same candidate, and each party line is counted on its own. Small parties do it to stay on the ballot, which takes at least 1\% of the vote for that office. Hayes got 139,014 votes as a Democrat and 7,356 for the Working Families Party.
+\end{itemize}
+\end{column}
+\end{columns}
+```
+
+## The FEC data are messy too
+
+```{=latex}
+\begin{ccfile}[\fontsize{7}{8.6}\selectfont]{weball26\_ct.txt \color{termdim}(total spending, one line per Connecticut House candidate, no column names)}
+H6CT01206\textbar BRONIN, LUKE\textbar C\textbar 1\textbar DEM\textbar 3865511.27\textbar 0\textbar 3474692.98\textbar 102250\textbar 0\textbar 390818.29\textbar ...
+\end{ccfile}
+\begin{ccfile}[\fontsize{7}{8.6}\selectfont]{oppexp\_ct.txt \color{termdim}(every payment by a Connecticut House campaign, one line each; Chris Shea's campaign)}
+C00935692\textbar ...\textbar SERVISFIRST BANKCARD\textbar ...\textbar 999.82\textbar ...\textbar PAYMENT ON CAMPAIGN CREDIT CARD\textbar ...\\
+C00935692\textbar ...\textbar MOHEGAN SUN HOTEL\textbar ...\textbar 366.85\textbar ...\textbar LODGING\textbar ...\textbar X\textbar MEMO: SUBVENDOR OF-SERVISFIRST BANKCARD\textbar ...
+\end{ccfile}
+\footnotesize
+\begin{columns}[t]
+\begin{column}{0.48\linewidth}
+\begin{itemize}
+\item Neither file has column names. They come in separate header files.
+\item Payments are filed by the campaign committee (\texttt{C00935692}), not the candidate (\texttt{H6CT05231}). A third file links the two.
+\end{itemize}
+\end{column}
+\begin{column}{0.48\linewidth}
+\begin{itemize}
+\item Each campaign describes payments in its own words: 428 different purposes for our 10 candidates. "CREDIT CARD PROCESSING FEES" and "MERCHANT FEES" are the same thing.
+\item \textbf{Memo rows} (\texttt{X}) list what a credit card bill paid for. The bill is already counted, so adding them counts the hotel twice. A third of the rows are memo rows.
+\end{itemize}
+\end{column}
+\end{columns}
+```
+
+## A vague prompt
+
+```{=latex}
+\begin{ccprompt}[\small]{\ccplan}{>}
+merge the election results with the FEC data and make a plot
+\end{ccprompt}
+```
+
+\medskip
+
+Claude has to guess:
+
+-   Which of the 363 races? Which of the FEC's money columns?
+-   Is *Joe Courtney* the same person as *COURTNEY, JOSEPH*?
+-   What to do with a candidate who appears on two party lines?
+
+\medskip
+
+It will still return a plot. Nothing tells you whether the plot is right.
+
+\medskip
+
+A clear prompt states the **goal**, the **data** and how to write the **code**. Then it breaks the work into **steps**, each with a **check**.
+
+## A clear prompt (1 of 3): goal, data and code
+
+```{=latex}
+\begin{ccprompt}[\footnotesize]{\ccplan}{>}
+GOAL: Did Connecticut's 2026 U.S. House candidates who spent more get more votes?
+
+DATA: in data/ (I will upload it to Colab). Do not change the files.
+\ccli election/stateVotes\_Electiondata.json: results for every race on the ballot.
+\cclii Races and candidates appear only as ID numbers.
+\cclii Some candidates appear twice, once for each party line they ran on.
+\ccli election/Lookupdata.json: what each ID number means (race, candidate, party).
+\ccli fec/weball26\_ct.txt: the FEC's totals for Connecticut's U.S. House candidates.
+\cclii Columns are separated by "\textbar", and there is no header row.
+\ccli fec/weball\_header\_file.csv: the column names of weball26\_ct.txt, in order.
+
+CODE: a Google Colab notebook, merge\_ct.ipynb, simple enough for a beginner.
+\ccli Use only pandas and matplotlib. Do not write functions or classes of your own.
+\ccli One part per STEP below, ending with a cell that prints a check.
+\ccli One short comment per cell. Run it all once before you give it to me.
+\end{ccprompt}
+```
+
+## A clear prompt (2 of 3): clean each source
+
+```{=latex}
+\begin{ccprompt}[\footnotesize]{\ccplan}{}
+STEP 1. Clean the election results. Save ct\_votes\_2026.csv.
+\ccli Keep only the races named "Representative in Congress 1" to "5".
+\ccli Use Lookupdata.json to turn each ID into a race, a candidate and a party.
+\ccli Turn the vote counts from text into numbers.
+\ccli One row per candidate: add up votes from two party lines, list both parties.
+\ccli Vote share = votes / all votes in the district, write-ins included.
+\ccli Columns: district (1-5), name, last\_name (LN), party, votes, vote\_share.
+\ccli Check: each district's total votes, and the candidates on two party lines.
+
+STEP 2. Clean the FEC totals. Save ct\_fec\_2026.csv.
+\ccli Read weball26\_ct.txt with the column names in weball\_header\_file.csv.
+\ccli Keep CAND\_ID, CAND\_NAME, CAND\_OFFICE\_DISTRICT, TTL\_DISB and CVG\_END\_DT.
+\ccli Make the district and TTL\_DISB numbers, and CVG\_END\_DT a date.
+\ccli Add last\_name: the part of CAND\_NAME before the comma.
+\ccli Check: the number of candidates in each district.
+\end{ccprompt}
+```
+
+## A clear prompt (3 of 3): merge the two
+
+```{=latex}
+\begin{ccprompt}[\footnotesize]{\ccplan}{}
+STEP 3. Merge the two. Save ct\_house\_2026.csv and the plot.
+\ccli From ct\_votes\_2026.csv, keep the candidate on the Democratic line and the one on the Republican line in each district: 10 candidates.
+\ccli Match each one to their row in ct\_fec\_2026.csv by district and last name.
+\cclii Names are written differently: "Joe Courtney" and "COURTNEY, JOSEPH".
+\cclii Compare last names in capital letters. Do not type any name or ID by hand.
+\cclii Stop and show me the 10 matches before you merge.
+\ccli Columns: district, name, party, votes, vote\_share, CAND\_ID, TTL\_DISB, CVG\_END\_DT.
+\ccli Plot TTL\_DISB (x) against vote\_share (y): one dot per candidate, blue for Democrats, red for Republicans, with each name next to its dot.
+\ccli Check: any candidate without an FEC match, and each candidate's CVG\_END\_DT.
+\end{ccprompt}
+```
+
+## Questions to ask yourself when you review
+
+Read each notebook yourself, one cell at a time, and answer these questions.
+
+\medskip
+
+::::: {.columns align="top"}
+::: {.column width="48%"}
+\lead{The data}
+
+-   Which rows did it keep and which did it drop? Do the counts make sense?
+-   Did it change or overwrite any of the original files?
+-   What period does each number cover?
+:::
+
+::: {.column width="48%"}
+\lead{The decisions}
+
+-   Where are a candidate's two party lines added up? Point to the line.
+-   How was each name matched? Is every match right?
+
+\lead{The code}
+
+-   Can you explain every line to a classmate?
+-   Is any number or name typed in by hand? Is it right?
+:::
+:::::
+
+\medskip
+
+If you cannot answer one, ask Claude to show you the line or to rewrite it more simply.
+
+## Example: check the result before you trust it
+
+\small
+
+The review questions, applied to our notebook. Check the numbers first, then the code.
+
+\medskip
+
+1.  **Totals.** The Step 1 check should show **253,389** House votes in CT-1, the sum of its four candidates' votes on the state's site.
+2.  **Two party lines.** In `ct_votes_2026.csv`, Hayes's share should be **57.8%**. If it is lower (54.9% or 56.6%), her Working Families votes were dropped.
+3.  **Names.** The Step 3 matches should list all 10 candidates, including *Joe Courtney* = *COURTNEY, JOSEPH*.
+4.  **Spending dates.** The report end dates (`CVG_END_DT`) differ: the totals stop on **October 14** for 7 of the 10 candidates and on November 23 or 30 for the other three. They will change when the post-election reports (due December 3) come in. Write the dates under the plot.
+5.  **The code, line by line.** Open the notebook in Colab and run it one cell at a time. For each line, say what it does. If you cannot, ask Claude to explain it or to write it more simply.
+
+\medskip
+
+If a check fails, tell Claude which number is wrong and ask it to find out why.
+
+## Your turn: what did they spend the money on?
+
+\small
+
+Now split each candidate's spending by type: write the prompt, run the notebook in Colab, and check it. Work in pairs.
+
+\medskip
+
+\lead{Questions to answer}
+
+1.  Can you trust your totals? How much do they change if you keep the memo rows? How much money is left in "other"?
+2.  What did each candidate spend the most on? Do Democrats and Republicans differ?
+3.  What share of each campaign's spending paid for raising more money?
+4.  Pick three purposes you would give a different type. Change them in `purpose_types.csv` and run the notebook again. Do your answers change?
+5.  When does each candidate's last payment fall? Which comparisons between candidates are fair?
+6.  Bronin spent the most and won by the most. Does this show that spending wins votes? Give one reason it might not.
+
+## Proposed solution (1 of 3): goal, data and code
+
+```{=latex}
+\begin{ccprompt}[\footnotesize]{\ccplan}{>}
+GOAL: Find out what the 10 candidates in ct\_house\_2026.csv spent their money on.
+
+DATA: do not change these files. The FEC files are in data/fec/.
+\ccli ct\_house\_2026.csv: the first notebook's output, with each candidate's CAND\_ID.
+\ccli oppexp\_ct.txt: every payment by Connecticut's U.S. House campaigns in 2025-26.
+\cclii Columns are separated by "\textbar", and there is no header row.
+\cclii Each row belongs to a campaign committee (CMTE\_ID), not to a candidate.
+\cclii PURPOSE is free text that each campaign writes in its own words.
+\cclii Rows with MEMO\_CD = "X" repeat money that another row already counts.
+\ccli oppexp\_header\_file.csv: the column names of oppexp\_ct.txt, in order.
+\ccli cn\_ct.txt: same format. Links each CAND\_ID to its committee (CAND\_PCC).
+\ccli cn\_header\_file.csv: the column names of cn\_ct.txt, in order.
+
+CODE: same rules as before (Colab notebook, only pandas and matplotlib, no functions of your own, one commented step per cell, run it once).
+\end{ccprompt}
+```
+
+## Proposed solution (2 of 3): the types
+
+```{=latex}
+\begin{ccprompt}[\footnotesize]{\ccplan}{}
+TYPES: give each PURPOSE text one of these six types. Use only the PURPOSE text.
+\ccnum{1.}advertising: TV, radio, digital, mail, signs. E.g. "DIRECT MAIL SERVICES"
+\ccnum{2.}staff and consultants: payroll, consultants, polling. E.g. "PAYROLL TAXES"
+\ccnum{3.}fundraising costs: card fees, fundraising help, events. E.g. "MERCHANT FEES"
+\ccnum{4.}travel and food: lodging, mileage, meals. E.g. "MILEAGE REIMBURSEMENT"
+\ccnum{5.}office, rent and software: rent, phones, bank fees. E.g. "SOFTWARE"
+\ccnum{6.}other: money not spent on the campaign, or that cannot be sorted.
+\ccnumli E.g. "UNLIMITED TRANSFER": money given to the party.
+\ccnumli E.g. "CREDIT CARD PAYMENT - SEE BELOW": what the card paid for is only in the memo rows.
+
+RULES: if a purpose fits two types, pick one and say why in a note. If you are not sure, write "unsure" in the note. Do not guess silently.
+\end{ccprompt}
+```
+
+## Proposed solution (3 of 3): results and checkpoints
+
+```{=latex}
+\begin{ccprompt}[\footnotesize]{\ccplan}{}
+RESULTS: the notebook, spending\_types.ipynb, saves two files.
+\ccnum{1.}purpose\_types.csv: one row per PURPOSE text, with its type, note, total amount and number of rows, sorted by amount. Make this file yourself. The notebook reads it back in, so my fixes are used.
+\ccnum{2.}ct\_spending\_types\_2026.csv: one row per candidate and type, with the total amount. Leave out the memo rows. Plot each candidate's spending by type as stacked bars.
+
+CHECKPOINTS: end each step with a cell that prints a check.
+\ccli Payments: the rows for our 10 committees, and how many are memo rows.
+\ccli Types: stop after purpose\_types.csv. I will review every type by hand before you compute any totals.
+\ccli Totals: the share of spending in "other" and each candidate's last payment date.
+\end{ccprompt}
+```
+
+## Proposed solution: check the spending types
+
+1.  **Review the types by hand.** Claude's sort is a first draft, and you are responsible for it. Open `purpose_types.csv` and read every row, starting with the most money. Check each "unsure" note, fix any type you disagree with, and run the notebook again.
+2.  **Look inside "other".** About 14% of the money ends up there. Most of it is credit card bills: the bill is a regular row, but what the card paid for is listed only in the memo rows. If anything else big is in "other", ask Claude to sort it again.
+3.  **Memo rows.** Jim Himes's payments add up to **\$914,665** without memo rows and \$1,113,906 with them. A total near \$1.1 million means the memo rows were counted.
+4.  **Last payment.** Most campaigns' payments stop on **September 30**. Bronin's and Goldstein's stop on July 22, Chai's on June 15. These candidates look like they spent less than they did.
+
+## Verified answer key: votes and total spending
+
+```{=latex}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lllrrrr@{}}
+\textbf{District} & \textbf{Candidate} & \textbf{Party} & \textbf{Votes} & \textbf{Share} & \textbf{Total spent} & \textbf{FEC report ends} \\
+\hline
+CT-1 & Luke Bronin & Dem & 170,477 & 67.3\% & \$3,474,693 & Oct 14 \\
+     & Amy Chai & Rep & 78,461 & 31.0\% & \$16,375 & Oct 14 \\
+CT-2 & Joe Courtney & Dem & 180,834 & 62.3\% & \$932,047 & Oct 14 \\
+     & George Patrick Austin & Rep + Ind & 109,202 & 37.6\% & \$318,573 & Nov 30 \\
+CT-3 & Rosa L. DeLauro & Dem & 151,261 & 61.2\% & \$1,895,393 & Nov 23 \\
+     & Christopher Lancia & Rep & 87,885 & 35.6\% & \$11,243 & Oct 14 \\
+CT-4 & Jim Himes & Dem & 157,412 & 65.6\% & \$1,392,027 & Oct 14 \\
+     & Michael Ted Goldstein & Rep & 78,052 & 32.5\% & \$32,552 & Oct 14 \\
+CT-5 & Jahana Hayes & Dem + WFP & 146,370 & 57.8\% & \$1,102,716 & Oct 14 \\
+     & Chris Shea & Rep & 106,670 & 42.1\% & \$509,230 & Nov 23 \\
+\end{tabular}
+```
+
+## Verified answer key: the payments file
+
+```{=latex}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}lrrrr@{}}
+\textbf{Candidate} & \textbf{Rows} & \textbf{Without memo rows} & \textbf{With memo rows} & \textbf{Last payment} \\
+\hline
+Luke Bronin & 523 & \$2,458,535 & \$2,636,084 & Jul 22 \\
+Amy Chai & 15 & \$14,450 & \$14,450 & Jun 15 \\
+Joe Courtney & 654 & \$625,779 & \$749,054 & Sep 30 \\
+George Patrick Austin & 185 & \$188,099 & \$188,099 & Sep 30 \\
+Rosa L. DeLauro & 1,286 & \$978,318 & \$1,171,995 & Sep 30 \\
+Christopher Lancia & 14 & \$11,043 & \$11,043 & Oct 11 \\
+Jim Himes & 761 & \$914,665 & \$1,113,906 & Sep 30 \\
+Michael Ted Goldstein & 32 & \$5,768 & \$5,768 & Jul 22 \\
+Jahana Hayes & 1,499 & \$940,554 & \$1,062,700 & Sep 30 \\
+Chris Shea & 667 & \$353,815 & \$390,576 & Sep 30 \\
+\end{tabular}
+```
+
+\medskip
+
+\small
+Each candidate's spending types should add up to the "Without memo rows" column.
+
+## Verified answer key: spending by type
+
+```{=latex}
+\footnotesize
+\renewcommand{\arraystretch}{1.05}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\textbf{Candidate} & \textbf{Advertising} & \textbf{Staff} & \textbf{Fundraising} & \textbf{Travel} & \textbf{Office} & \textbf{Other} & \textbf{Total spent} \\
+\hline
+Bronin (D) & \textbf{67} & 23 & 6 & 1 & 3 & 0 & \$2,458,535 \\
+Chai (R) & 29 & \textbf{57} & 5 & 2 & 6 & 0 & \$14,450 \\
+Courtney (D) & 8 & \textbf{36} & 31 & 0 & 8 & 18 & \$625,779 \\
+Austin (R) & \textbf{49} & 37 & 10 & 0 & 1 & 2 & \$188,099 \\
+DeLauro (D) & 8 & \textbf{57} & 6 & 0 & 7 & 22 & \$978,318 \\
+Lancia (R) & \textbf{79} & 3 & 17 & 0 & 0 & 1 & \$11,043 \\
+Himes (D) & 3 & 27 & 20 & 4 & 5 & \textbf{41} & \$914,665 \\
+Goldstein (R) & 0 & \textbf{93} & 7 & 0 & 0 & 0 & \$5,768 \\
+Hayes (D) & 9 & \textbf{49} & 21 & 0 & 6 & 15 & \$940,554 \\
+Shea (R) & \textbf{33} & 30 & 20 & 0 & 5 & 13 & \$353,815 \\
+\hline
+All 10 & 33 & 35 & 13 & 1 & 5 & 14 & \$6,491,026 \\
+\end{tabular}
+```
+
+\medskip
+
+\small
+Percent of each candidate's spending, without memo rows; the largest type is in bold. Most of "other" is credit card bills (10\% of all spending) and \$153,500 that Himes and Courtney gave to the DCCC and the state party. If you sorted some purposes differently, your shares can differ by a few points.
+
+## Verified answer key: the 20 biggest purposes (1 of 2)
+
+```{=latex}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}rllr@{}}
+ & \textbf{PURPOSE} & \textbf{Type} & \textbf{Amount} \\
+\hline
+1 & ADVERTISING & advertising & \$1,088,170 \\
+2 & PAYROLL & staff and consultants & \$618,482 \\
+3 & DIRECT MAIL SERVICES & advertising & \$362,615 \\
+4 & PAYROLL TAXES & staff and consultants & \$331,318 \\
+5 & CREDIT CARD PAYMENT - SEE BELOW IF ITEMIZED: & other & \$214,556 \\
+6 & SOFTWARE & office, rent and software & \$189,707 \\
+7 & POLLING & staff and consultants & \$178,450 \\
+8 & PAYROLL - SEE MEMO BELOW & staff and consultants & \$143,206 \\
+9 & DIGITAL CONSULTING SERVICES & advertising & \$132,054 \\
+10 & MERCHANT FEES & fundraising costs & \$128,931 \\
+\end{tabular}
+```
+
+\medskip
+
+\small
+Amounts leave out the memo rows.
+
+## Verified answer key: the 20 biggest purposes (2 of 2)
+
+```{=latex}
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}rllr@{}}
+ & \textbf{PURPOSE} & \textbf{Type} & \textbf{Amount} \\
+\hline
+11 & UNLIMITED TRANSFER & other & \$128,500 \\
+12 & CONSULTING & staff and consultants & \$119,043 \\
+13 & FUNDRAISING SERVICES & fundraising costs & \$115,500 \\
+14 & GENERAL CAMPAIGN CONSULTING & staff and consultants & \$102,533 \\
+15 & FUNDRAISING CONSULTING SERVICES & fundraising costs & \$95,367 \\
+16 & CREDIT CARD PAYMENT- SEE BELOW IF ITEMIZED & other & \$95,226 \\
+17 & MEDIA PRODUCTION & advertising & \$92,339 \\
+18 & DIGITAL CONSULTING & advertising & \$91,248 \\
+19 & CREDIT CARD PAYMENT; SEE BELOW & other & \$88,866 \\
+20 & CREDIT CARD PAYMENT, SEE BELOW & other & \$87,219 \\
+\end{tabular}
+```
+
+\medskip
+
+\small
+These 20 purposes hold 68\% of the money, without memo rows.
+
+## Getting started
+
+::::: {.columns align="top"}
+::: {.column width="48%"}
+\lead{P. Goldsmith-Pinkham's Substack}
+
+-   [Getting started with Claude Code](https://paulgp.substack.com/p/getting-started-with-claude-code) (install instructions)
+-   [From an empty folder to a figure](https://paulgp.substack.com/p/from-an-empty-folder-to-a-figure)
+-   [Permissions, sandboxes, and autonomous agents](https://paulgp.substack.com/p/permissions-sandboxes-and-autonomous)
+-   [Integration and collaboration in AI research work](https://paulgp.substack.com/p/integration-and-collaboration-in) (checking the agent's work)
+
+\medskip
+
+\lead{Today's data}
+
+-   [FEC bulk data](https://www.fec.gov/data/browse-data/?tab=bulk-data): campaign finance files
+-   [Connecticut election results](https://ctemspublic.pcctg.net/)
+:::
+
+::: {.column width="48%"}
+\lead{Claude Code}
+
+-   [Get started with the desktop app](https://code.claude.com/docs/en/desktop-quickstart)
+-   [Terminal guide for new users](https://code.claude.com/docs/en/terminal-guide)
+-   [Claude Code 101](https://academy.claude.com/courses/claude-code-101), a short course
+-   [Best practices for Claude Code](https://code.claude.com/docs/en/best-practices)
+
+\medskip
+
+\lead{Reading}
+
+-   Korinek (2025), [AI Agents for Economic Research](https://www.nber.org/papers/w34202), NBER Working Paper 34202
+:::
+:::::
